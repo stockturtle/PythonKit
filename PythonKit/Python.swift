@@ -1786,6 +1786,8 @@ fileprivate extension PythonFunction {
         let function = Unmanaged<PyFunction>.fromOpaque(funcPointer).takeUnretainedValue()
 
         do {
+            // args in PyCFunction are borrowed; retain before consuming to avoid over-release
+            Py_IncRef(argumentsPointer)
             let argumentsAsTuple = PythonObject(consuming: argumentsPointer)
             return try function(argumentsAsTuple).ownedPyObject
         } catch {
@@ -1805,9 +1807,12 @@ fileprivate extension PythonFunction {
         let function = Unmanaged<PyFunction>.fromOpaque(funcPointer).takeUnretainedValue()
 
         do {
+            // args and kwargs are borrowed; retain before consuming to avoid over-release
+            Py_IncRef(argumentsPointer)
             let argumentsAsTuple = PythonObject(consuming: argumentsPointer)
             var keywordArgumentsAsDictionary: PythonObject
             if let keywordArgumentsPointer = keywordArgumentsPointer {
+                Py_IncRef(keywordArgumentsPointer)
                 keywordArgumentsAsDictionary = PythonObject(consuming: keywordArgumentsPointer)
             } else {
                 keywordArgumentsAsDictionary = [:]
